@@ -147,14 +147,17 @@ void loop() {
 const BAUD_RATE = 9600; // This should match the baud rate in your Arduino sketch
 
 // range for joystick X-dir
+// measured separately by moving it in its full range of motion and using serial print to read mins and maxes
 const minJoyX = 0;
 const maxJoyX = 1023;
 
 // range for joystick Y-dir
+// measured separately by moving it in its full range of motion and using serial print to read mins and maxes
 const minJoyY = 0;
 const maxJoyY = 1023;
 
 // range for potentiometer
+// measured separately by moving it in its full range of motion and using serial print to read mins and maxes
 const minPot = 8;
 const maxPot = 1023;
 
@@ -172,7 +175,7 @@ function setup() {
 
   // create sliders, position them, and style them
   slideR = createSlider(0, 255, 0, 1); // min, max, default, interval
-  slideG = createSlider(0, 255, 0, 1);
+  slideG = createSlider(0, 255, 0, 1); // 255 corresponds to RGB max values
   slideB = createSlider(0, 255, 0, 1);
 
   slideR.position(100,50);
@@ -203,7 +206,7 @@ function draw() {
   let arr = str.trim().split(","); // Trim whitespace and split on commas
   
   rS = Number(arr[0]); // joystick; convert to number
-  rS = map(rS, minJoyX, maxJoyX, 0, 255); // map to color values 0-255
+  rS = map(rS, minJoyX, maxJoyX, 0, 255); // map to color values 0-255; 255 corresponds to RGB max values
   
   gS = Number(arr[1]); // joystick
   gS = map(gS, minJoyY, maxJoyY, 0, 255);
@@ -273,7 +276,6 @@ function onConnectButtonClicked() {
         </code>
       </pre>
     </section>
-    <br>
     <section>
       <h2>Testing</h2>
       <p>
