@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, maximum-scale=1.0" />
+
+    <title>Jordan Cheung's HCDE 439 Physical Computing Page!</title>
+
+    <link href="style.css" rel="stylesheet" type="text/css" />
+  </head>
+  <body>
+    <p><a href="index.html">Home</a></p>
+    <h1>Assignment 6: Talking to the web!</h1>
+    <div class="header">
+      <img src="a5/a5-hover_tap_sensor.gif" />
+      <p>
+        "Create a webpage that interacts with your arduino. By doing things with your keyboard or mouse, 
+        things must change in the real world! Vice versa, by doing things on your arduino, the p5 page 
+        must also change. You must use webserial; you must have a p5.js setup() and draw() function, but 
+        you can choose to use either plain javascript or Processing for your project. Your webpage must be 
+        interactive. You must use a minimum of two input devices from the arduino (e.g. the joystick 
+        counts as 2-3 inputs) and a minimum of one output device from the arduino, e.g. an LED. Your page 
+        needs to follow your own interaction design---it cannot be an unmodified example from the 
+        p5-arduino folder."
+      </p>
+    </div>
+    <br>
+    <section>
+      <h2>Planning</h2>
+      <p>
+        I need:
+        <ol>
+          <li>2+ inputs from Arduino to Web</li>
+          <li>1+ output from Web to Arduino</li>
+        </ol>
+        <br>
+        My first thought was to use the joystick (which counts as 2+ input devices) and potentiometer.
+        I could use the inputs to change the color of the background (joystick: R, G; potentiometer: B).
+        <br><br>
+        Then, from the website, I could have three sliders that also output R, G, B and write those values
+        to an RGB LED.
+      </p>
+      <br>
+
+      <h3>Schematic and calculations</h3>
+      <p>
+        I drew a schematic to visualize the circuit system.
+        I referenced Lesson 8 to calculate the capacitor resistor value. 
+        On slide 18, we are instructed to use a 10MΩ resistor for the sensor to respond from 4-6" away. 
+        <img src="a5/a5-schematic_calculations.jpeg" width=300>
+        <br>
+        For the current across the LED strip (and therefore N-MOSFET because of KCL), I used KVL to calculate
+        the voltage across the 180Ω resistor on the LED strip. I then used Ohm's law to calculate the current across the strip,
+        which was 12 mA. I also noted the value on my AC/DC converter box: the output current would be 2A.
+        <br><br>
+        I noted that there's a negligible (~0V) voltage drop across the N-MOSFET (because at that point in the circuit,
+        the current is essentially going from ground to ground).
+        <img src="a5/a5-calculations_across_components.jpeg" width=300>
+        <br>
+        To ensure the N-MOSFET could handle these 12mA I calculated, I checked its datasheet.
+        The max drain current was a whopping 49A! So I was not concerned in the slightest.
+      </p>
+    </section>
+    <br>
+    <section>
+      <h2>Construction</h2>
+      <p>
+        I built my circuit using:
+        <ul>
+          <li>My breadboard</li>
+          <li>My Arduino UNO (and its corresponding cord/dongle to connect to my laptop)</li>
+          <li>Wires</li>
+          <li>A metal 1/3 measuring cup</li>
+          <li>An N-MOSFET transistor</li>
+          <li>An AC/DC converter</li>
+          <li>Alligator clips</li>
+          <li>An LED strip cutting (which has 3 white LEDs and a 180Ω resistor)</li>
+          <li>10x1MΩ resistors rolled and clamped together like a tootsie roll</li>
+        </ul>
+      </p>
+      <div class="row">
+        <div class="column">
+          <img src="a5/a5-circuit_top.jpeg" width = 300>
+        </div>
+        <div class="column">
+          <img src="a5/a5-circuit_angle.jpeg" width = 300>
+        </div>
+        <!-- <div class="column">
+          <img src="" width = 300>
+        </div> -->
+      </div>
+    </section>
+    <br>
+    <section>
+      <h2>Code</h2>
+      <p>
+        I then wrote code so the LED strip would shine brighter when I was closer to the
+        measuring cup.
+      </p>
+      <pre>
+        <code>
+          // capacitive sensor library
+          #include &lt;CapacitiveSensor.h&gt;
+
+          // set up the Capacitive sensor with a send and recieve pin
+          CapacitiveSensor   cs_s2_r4 = CapacitiveSensor(2,4); // first param is send, second is receive
+
+          // set up LED strip pin
+          const int ledPin = 5;
+
+          // capacitor variables
+          int capSensor = 0; // capacitor sensor value
+          int capSensorMin = 0; // min capacitor sensor value
+          int capSensorMax = 0; // max capacitor sensor value
+
+          // LED variable
+          int brightness = 0;
+
+          void setup() {
+            // put your setup code here, to run once:
+            cs_s2_r4.set_CS_AutocaL_Millis(0xFFFFFFFF); // turn off autocalibrate on channel 1 - just as an example
+            pinMode(ledPin, OUTPUT); // set up LED brightness PWM pin
+            Serial.begin(9600); // begin Serial communication to print values
+
+            // turn on LED to signal the start of the calibration
+            pinMode(LED_BUILTIN, OUTPUT);
+            digitalWrite(LED_BUILTIN, HIGH);
+
+            capSensorMin = capSensor; // make sure nonzero so it can ramp up
+
+            // calibrate during the first ten seconds
+            // (touch and then go far away repeatedly to get measurements)
+            while (millis() &lt; 10000) {
+              capSensor = cs_s2_r4.capacitiveSensor(30); // call the function to get the capacitive sensor value with 30 samples
+
+              // record the maximum sensor value
+              if (capSensor &gt; capSensorMax) {
+                capSensorMax = capSensor;
+              }
+
+              // record the minimum sensor value
+              if (capSensor &lt; capSensorMin) {
+                capSensorMin = capSensor;
+              }
+            }
+
+            // print values to serial monitor for recordkeeping
+            Serial.print("Max capacitor value: ");
+            Serial.println(capSensorMax);
+            Serial.print("Min capacitor value: ");
+            Serial.println(capSensorMin);
+
+            // signal the end of the calibration
+            digitalWrite(LED_BUILTIN, LOW);
+          }
+
+          void loop() {
+            // read the sensor
+            capSensor = cs_s2_r4.capacitiveSensor(30);
+
+            // in case the sensor value is outside the range seen during calibration
+            capSensor = constrain(capSensor, 0, 1023);
+
+            // map the sensor values to analog write values
+            brightness = map(capSensor, capSensorMin, capSensorMax, 3, 200); // 3 to reduce flicker; 200 to not burn my corneas out
+
+            // the LED strip brightness should correspond with how close i am to the sensor
+            analogWrite(ledPin, brightness);
+          }
+        </code>
+      </pre>
+    </section>
+    <br>
+    <section>
+      <h2>Testing</h2>
+      <p>
+        I uploaded my code and got in touch with my new higher power!
+      </p>
+      <div class="row">
+        <div class="column">
+          <img src="a5/a5-hover_tap_sensor.gif" width = 300>
+        </div>
+        <div class="column">
+          <img src="a5/a5-cup_sensor.gif" width = 300>
+        </div>
+        <!-- <div class="column">
+          <img src="" width = 300>
+        </div> -->
+      </div>
+    </section>
+    <br>
+    <section>
+      <h2>Additional questions</h2>
+      <p><strong>
+        1: These are the datasheets for the n-mosfet transistor: DMT6009LCT, IRLZ44N, P30N06LE. 
+        Read the text on your mosfet to see which one you have. For your mosfet, what is the absolute 
+        maximum amount of current between pins 2 and 3?
+      </strong></p>
+      <img src="a5/a5-n_mosfet.jpeg" width=250>
+      <i>
+        I have the IRLZ44N N-MOSFET transistor. The absolute max current between pins 2 and 3 (drain and source) is 
+        also known as the continuous drain current. The max varies at different temperatures. At 25˚C (closer to my 
+        room's temperature), the maximum current is 47A (a lot)!
+      </i>
+      <br><br>
+
+      <p><strong>
+        2: Draw a schematic for a circuit with using at least your arduino, a DC motor, and a flyback diode. 
+        Find parts with datasheets you could use for each of these schematic components.
+      </strong></p>
+      <img src="a5/a5-addl_q-2.jpeg" width=300">
+      <i>
+        To make this circuit, I could use components from my kit:
+        <ul>
+          <li><a href="https://media.digikey.com/pdf/Data%20Sheets/Adafruit%20PDFs/3777_Web.pdf">3-6V DC motor</a></li>
+          <li><a href="https://users.ece.utexas.edu/~valvano/Datasheets/PN2222-D.pdf">PN2222 NPN silicon transistor (which has higher maximum ratings than the other NPN transistor type in our kits)</a></li>
+          <li><a href="https://www.vishay.com/docs/88503/1n4001.pdf">1N4007 rectifier diode</a></li>
+          <li>Typical Arduino, wires, and resistor</li>
+        </ul>
+      </i>
+      <br><br>
+
+      <p><strong>
+        3: Here is the datasheet for the L293D chip: https://www.ti.com/product/L293D. Draw a schematic using at 
+        least your arduino, this chip, and two motors. Write (pseudo) code that shows how you would move the motors both 
+        forward, both back, then one forward one back, and one back then forward.
+      </strong></p>
+      <img src="a5/a5-addl_q-3.1.jpeg" width=300>
+      <br>
+      <i>
+        The datasheet tells me that if I write HIGH and LOW to the pins, each motor M1 and M2 will spin
+        in the directions listed below. (Ex: ~3 HIGH + ~5 LOW = M1 turns left.)
+        <img src="a5/a5-addl_q-3.2.jpeg" width=300>
+        <br>
+        To move them both forward (let's say right), I would digitalWrite HIGH to pins
+        5 and 11, while writing LOW to pins 3 and 9. To move them backward (left), I would digitalWrite
+        the opposite-- HIGH to pins 3 and 9, and LOW to pins 5 and 11. For one forward and one backward,
+        I'd write pins 3 and 11 LOW with pins 5 and 9 HIGH (M1 turns right and M2 turns left). Then, to flip
+        then, I'd write pins 3 and 11 HIGH with pins 5 and 9 LOW (M1 turns left and M2 turns right).
+      </i>
+      <br><br>
+
+      <p><strong>
+        4: Did you use AI tools in completing this assignment? If yes, please provide details on how/when, as well as a brief 
+        reflection. If you used an LLM, please 'share' your conversation and include it as part of your submission, or cite 
+        the prompt(s) you used and the output. If no, you can either leave this question blank, or provide other information if 
+        you'd like.
+      </strong></p>
+      <i>
+        I used AI for one thing: to clean up images. When I did my calculations
+        in my notebook, they kind of overlapped. I used Apple Intelligence in 
+        Photos ("Clean Up") to get rid of any extraneous pencil lines.
+      </i>
+    </section>
+    <br>
+    <p><a href="#">Back to top</a></p>
+    <p><a href="index.html">Home</a></p>
+    <p><a href="a4.html">Back to A4</a></p>
+  </body>
+</html>
