@@ -24,7 +24,8 @@ function setup() {
   // windowWidth and windowHeight are p5 variables
   createCanvas(windowWidth, windowHeight);
 
-  slideR = createSlider(0, 255, 0, 1);
+  // create sliders, position them, and style them
+  slideR = createSlider(0, 255, 0, 1); // min, max, default, interval
   slideG = createSlider(0, 255, 0, 1);
   slideB = createSlider(0, 255, 0, 1);
 
@@ -37,6 +38,7 @@ function setup() {
   slideB.position(100,100);
   slideB.style('width', '255px');
 
+  // label sliders
   textSize(16);
   text('Red: ', 25, 65);
   text('Green: ', 25, 90);
@@ -66,6 +68,7 @@ function draw() {
   // change the background based on the reading
   background(rS, gS, bS);
 
+  // label sliders
   textSize(16);
   text('Red: ', 25, 65);
   text('Green: ', 25, 90);
@@ -77,7 +80,7 @@ function draw() {
   gL = slideG.value();
   bL = slideB.value();
 
-  // write to Arduino as int, int, int
+  // write to Arduino as int,int,int newline
   port.write(rL + "," + gL + "," + bL + "\n");
 }
 

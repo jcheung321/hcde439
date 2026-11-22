@@ -13,10 +13,8 @@ void setup() {
 
 void loop() {
   if (Serial.available() > 0) {   // if there's serial data
-    // int inByte = Serial.read();   // read it
-    // Serial.println(inByte);       // send it back as raw binary data
-    
-    // read values from port
+
+    // read values from port until newline character
     int rL = Serial.parseInt();
     int gL = Serial.parseInt();
     int bL = Serial.parseInt();
@@ -27,15 +25,8 @@ void loop() {
       analogWrite(5, gL);
       analogWrite(9, bL);
     }
-
-    // Serial.print("Set RGB: ");
-    // Serial.print(rL);
-    // Serial.print(",");
-    // Serial.print(gL);
-    // Serial.print(",");
-    // Serial.println(bL);
   }
-  
+  // Write to serial to be parsed on the web side
   Serial.print(analogRead(A5)); //rS, joy x
   Serial.print(",");
   Serial.print(analogRead(A4)); //gS, joy y

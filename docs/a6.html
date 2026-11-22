@@ -12,7 +12,7 @@
     <p><a href="index.html">Home</a></p>
     <h1>Assignment 6: Talking to the web!</h1>
     <div class="header">
-      <img src="a5/a5-hover_tap_sensor.gif" />
+      <img src="a6/a6-joystick_to_web.GIF" />
       <p>
         "Create a webpage that interacts with your arduino. By doing things with your keyboard or mouse, 
         things must change in the real world! Vice versa, by doing things on your arduino, the p5 page 
@@ -39,26 +39,25 @@
         <br><br>
         Then, from the website, I could have three sliders that also output R, G, B and write those values
         to an RGB LED.
+        <img src="a6/a6-plan_sketch.jpeg" width=400>
       </p>
       <br>
 
       <h3>Schematic and calculations</h3>
       <p>
         I drew a schematic to visualize the circuit system.
-        I referenced Lesson 8 to calculate the capacitor resistor value. 
-        On slide 18, we are instructed to use a 10MΩ resistor for the sensor to respond from 4-6" away. 
-        <img src="a5/a5-schematic_calculations.jpeg" width=300>
+        <img src="a6/a6-schematic.jpeg" width=500>
         <br>
-        For the current across the LED strip (and therefore N-MOSFET because of KCL), I used KVL to calculate
-        the voltage across the 180Ω resistor on the LED strip. I then used Ohm's law to calculate the current across the strip,
-        which was 12 mA. I also noted the value on my AC/DC converter box: the output current would be 2A.
+        To calculate the resistor I needed for my potentiometer, I used the Vout voltage divider equation.
+        Since our potentiometer's max resistance is 10KΩ, we want the potentiometer resistor's resistance (Rp)
+        to be somewhat equal magnitudes away from 0Ω and 10KΩ. Therefore, I chose the 100Ω resistor.
+        <img src="a6/a6-potentiometer_calculation.jpeg" width=500>
         <br><br>
-        I noted that there's a negligible (~0V) voltage drop across the N-MOSFET (because at that point in the circuit,
-        the current is essentially going from ground to ground).
-        <img src="a5/a5-calculations_across_components.jpeg" width=300>
-        <br>
-        To ensure the N-MOSFET could handle these 12mA I calculated, I checked its datasheet.
-        The max drain current was a whopping 49A! So I was not concerned in the slightest.
+        To calculate the resistors I needed for my RGB LED, I used our classic KCL, KVL, and Ohm's law.
+        I used voltage values from the LED's datasheet to calculate that the red pin needs a resistor
+        with at least 152.5Ω resistance and the green and blue pins need a resistance with at least 85Ω
+        resistance.
+        <img src="a6/a6-LED_calculation.jpeg" width=400>
       </p>
     </section>
     <br>
@@ -70,103 +69,207 @@
           <li>My breadboard</li>
           <li>My Arduino UNO (and its corresponding cord/dongle to connect to my laptop)</li>
           <li>Wires</li>
-          <li>A metal 1/3 measuring cup</li>
-          <li>An N-MOSFET transistor</li>
-          <li>An AC/DC converter</li>
-          <li>Alligator clips</li>
-          <li>An LED strip cutting (which has 3 white LEDs and a 180Ω resistor)</li>
+          <li>A joystick</li>
+          <li>A potentiometer</li>
+          <li>An RGB LED</li>
+          <li>3x100Ω resistors</li>
+          <li>A 220Ω resistor</li>
           <li>10x1MΩ resistors rolled and clamped together like a tootsie roll</li>
         </ul>
+        <br>
+        Since the potentiometer and joystick were supplying analog values (not simply HIGH/LOW), I connected them
+        to Analog In pins. Since the RGB LED was to take in analog values (so the color could change in a more varied manner),
+        I connected them to PWM pins.
+        <br><br>
+        I also added some labeling (paper) to the joystick and potentiometer. The x-direction of the joystick
+        controls red, the y-direction of the joystick controls green, and the potentiometer controls blue.
       </p>
       <div class="row">
         <div class="column">
-          <img src="a5/a5-circuit_top.jpeg" width = 300>
+          <img src="a6/a6-circuit_top.jpeg" width = 300>
         </div>
         <div class="column">
-          <img src="a5/a5-circuit_angle.jpeg" width = 300>
+          <img src="a6/a6-circuit_angle.jpeg" width = 300>
         </div>
-        <!-- <div class="column">
-          <img src="" width = 300>
-        </div> -->
       </div>
     </section>
     <br>
     <section>
       <h2>Code</h2>
       <p>
-        I then wrote code so the LED strip would shine brighter when I was closer to the
-        measuring cup.
+        I then wrote JavaScript and Arduino code to model my desired behavior.
       </p>
+      <br>
+      <h3>Arduino</h3>
       <pre>
         <code>
-          // capacitive sensor library
-          #include &lt;CapacitiveSensor.h&gt;
+void setup() {
+  Serial.begin(9600); // initialize serial communications
+  Serial.setTimeout(10); // set the timeout for parseInt
 
-          // set up the Capacitive sensor with a send and recieve pin
-          CapacitiveSensor   cs_s2_r4 = CapacitiveSensor(2,4); // first param is send, second is receive
+  pinMode(A5, INPUT); // joystick Vrx
+  pinMode(A4, INPUT); // joystick Vry
+  pinMode(A2, INPUT); // potentiometer
 
-          // set up LED strip pin
-          const int ledPin = 5;
+  pinMode(3, OUTPUT); // red
+  pinMode(5, OUTPUT); // green
+  pinMode(9, OUTPUT); // blue
+}
 
-          // capacitor variables
-          int capSensor = 0; // capacitor sensor value
-          int capSensorMin = 0; // min capacitor sensor value
-          int capSensorMax = 0; // max capacitor sensor value
+void loop() {
+  if (Serial.available() > 0) {   // if there's serial data
 
-          // LED variable
-          int brightness = 0;
+    // read values from port until newline character
+    int rL = Serial.parseInt();
+    int gL = Serial.parseInt();
+    int bL = Serial.parseInt();
 
-          void setup() {
-            // put your setup code here, to run once:
-            cs_s2_r4.set_CS_AutocaL_Millis(0xFFFFFFFF); // turn off autocalibrate on channel 1 - just as an example
-            pinMode(ledPin, OUTPUT); // set up LED brightness PWM pin
-            Serial.begin(9600); // begin Serial communication to print values
+    if (Serial.read() == '\n') {
+      // use it to set the LED color
+      analogWrite(3, rL);
+      analogWrite(5, gL);
+      analogWrite(9, bL);
+    }
+  }
+  // Write to serial to be parsed on the web side
+  Serial.print(analogRead(A5)); //rS, joy x
+  Serial.print(",");
+  Serial.print(analogRead(A4)); //gS, joy y
+  Serial.print(",");
+  Serial.println(analogRead(A2)); //bS, pot
+  delay(50);
+}
+        </code>
+      </pre>
+    <h3>JavaScript</h3>
+      <pre>
+        <code>
+const BAUD_RATE = 9600; // This should match the baud rate in your Arduino sketch
 
-            // turn on LED to signal the start of the calibration
-            pinMode(LED_BUILTIN, OUTPUT);
-            digitalWrite(LED_BUILTIN, HIGH);
+// range for joystick X-dir
+const minJoyX = 0;
+const maxJoyX = 1023;
 
-            capSensorMin = capSensor; // make sure nonzero so it can ramp up
+// range for joystick Y-dir
+const minJoyY = 0;
+const maxJoyY = 1023;
 
-            // calibrate during the first ten seconds
-            // (touch and then go far away repeatedly to get measurements)
-            while (millis() &lt; 10000) {
-              capSensor = cs_s2_r4.capacitiveSensor(30); // call the function to get the capacitive sensor value with 30 samples
+// range for potentiometer
+const minPot = 8;
+const maxPot = 1023;
 
-              // record the maximum sensor value
-              if (capSensor &gt; capSensorMax) {
-                capSensorMax = capSensor;
-              }
+let port, connectBtn; // Declare global variables
+let rS, gS, bS; // color values, Screen
+let rL, gL, bL; // color values, LED
+let slideR, slideG, slideB; // create slider
 
-              // record the minimum sensor value
-              if (capSensor &lt; capSensorMin) {
-                capSensorMin = capSensor;
-              }
-            }
+function setup() {
+  setupSerial(); // Run our serial setup function (below)
 
-            // print values to serial monitor for recordkeeping
-            Serial.print("Max capacitor value: ");
-            Serial.println(capSensorMax);
-            Serial.print("Min capacitor value: ");
-            Serial.println(capSensorMin);
+  // Create a canvas that is the size of our browser window.
+  // windowWidth and windowHeight are p5 variables
+  createCanvas(windowWidth, windowHeight);
 
-            // signal the end of the calibration
-            digitalWrite(LED_BUILTIN, LOW);
-          }
+  // create sliders, position them, and style them
+  slideR = createSlider(0, 255, 0, 1); // min, max, default, interval
+  slideG = createSlider(0, 255, 0, 1);
+  slideB = createSlider(0, 255, 0, 1);
 
-          void loop() {
-            // read the sensor
-            capSensor = cs_s2_r4.capacitiveSensor(30);
+  slideR.position(100,50);
+  slideR.style('width', '255px');
 
-            // in case the sensor value is outside the range seen during calibration
-            capSensor = constrain(capSensor, 0, 1023);
+  slideG.position(100,75);
+  slideG.style('width', '255px');
 
-            // map the sensor values to analog write values
-            brightness = map(capSensor, capSensorMin, capSensorMax, 3, 200); // 3 to reduce flicker; 200 to not burn my corneas out
+  slideB.position(100,100);
+  slideB.style('width', '255px');
 
-            // the LED strip brightness should correspond with how close i am to the sensor
-            analogWrite(ledPin, brightness);
-          }
+  // label sliders
+  textSize(16);
+  text('Red: ', 25, 65);
+  text('Green: ', 25, 90);
+  text('Blue: ', 25, 115);
+}
+
+function draw() {
+  const portIsOpen = checkPort(); // Check whether the port is open (see checkPort function below)
+  if (!portIsOpen) return; // If the port is not open, exit the draw loop
+
+  // ----------------------------------------------------------------------------------------------
+  // from joystick and potentiometer
+  let str = port.readUntil("\n"); // Read from the port until the newline
+  if (str.length == 0) return; // If we didn't read anything, return.
+
+  let arr = str.trim().split(","); // Trim whitespace and split on commas
+  
+  rS = Number(arr[0]); // joystick; convert to number
+  rS = map(rS, minJoyX, maxJoyX, 0, 255); // map to color values 0-255
+  
+  gS = Number(arr[1]); // joystick
+  gS = map(gS, minJoyY, maxJoyY, 0, 255);
+
+  bS = Number(arr[2]); // potentiometer
+  bS = map(bS, minPot, maxPot, 0, 255);
+
+  // change the background based on the reading
+  background(rS, gS, bS);
+
+  // label sliders
+  textSize(16);
+  text('Red: ', 25, 65);
+  text('Green: ', 25, 90);
+  text('Blue: ', 25, 115);
+
+  // ----------------------------------------------------------------------------------------------
+  // onscreen slider 
+  rL = slideR.value();
+  gL = slideG.value();
+  bL = slideB.value();
+
+  // write to Arduino as int,int,int newline
+  port.write(rL + "," + gL + "," + bL + "\n");
+}
+
+// Three helper functions for managing the serial connection.
+
+function setupSerial() {
+  port = createSerial();
+
+  // Check to see if there are any ports we have used previously
+  let usedPorts = usedSerialPorts();
+  if (usedPorts.length > 0) {
+    // If there are ports we've used, open the first one
+    port.open(usedPorts[0], BAUD_RATE);
+  }
+
+  // create a connect button
+  connectBtn = createButton("Connect to Arduino");
+  connectBtn.position(5, 5); // Position the button in the top left of the screen.
+  connectBtn.mouseClicked(onConnectButtonClicked); // When the button is clicked, run the onConnectButtonClicked function
+}
+
+function checkPort() {
+  if (!port.opened()) {
+    // If the port is not open, change button text
+    connectBtn.html("Connect to Arduino");
+    return false;
+  } else {
+    // Otherwise we are connected
+    connectBtn.html("Disconnect");
+    return true;
+  }
+}
+
+function onConnectButtonClicked() {
+  // When the connect button is clicked
+  if (!port.opened()) {
+    // If the port is not opened, we open it
+    port.open(BAUD_RATE);
+  } else {
+    // Otherwise, we close it!
+    port.close();
+  }
+}
         </code>
       </pre>
     </section>
@@ -174,83 +277,19 @@
     <section>
       <h2>Testing</h2>
       <p>
-        I uploaded my code and got in touch with my new higher power!
+        I uploaded my code successfully tweaked several colors of several things in several ways!
       </p>
       <div class="row">
         <div class="column">
-          <img src="a5/a5-hover_tap_sensor.gif" width = 300>
+          <img src="a6/a6-web_to_arduino.GIF" width = 300>
         </div>
         <div class="column">
-          <img src="a5/a5-cup_sensor.gif" width = 300>
+          <img src="a6/a6-potentiometer_to_web.GIF" width = 300>
         </div>
-        <!-- <div class="column">
-          <img src="" width = 300>
-        </div> -->
+        <div class="column">
+          <img src="a6/a6-joystick_to_web.GIF" width = 300>
+        </div>
       </div>
-    </section>
-    <br>
-    <section>
-      <h2>Additional questions</h2>
-      <p><strong>
-        1: These are the datasheets for the n-mosfet transistor: DMT6009LCT, IRLZ44N, P30N06LE. 
-        Read the text on your mosfet to see which one you have. For your mosfet, what is the absolute 
-        maximum amount of current between pins 2 and 3?
-      </strong></p>
-      <img src="a5/a5-n_mosfet.jpeg" width=250>
-      <i>
-        I have the IRLZ44N N-MOSFET transistor. The absolute max current between pins 2 and 3 (drain and source) is 
-        also known as the continuous drain current. The max varies at different temperatures. At 25˚C (closer to my 
-        room's temperature), the maximum current is 47A (a lot)!
-      </i>
-      <br><br>
-
-      <p><strong>
-        2: Draw a schematic for a circuit with using at least your arduino, a DC motor, and a flyback diode. 
-        Find parts with datasheets you could use for each of these schematic components.
-      </strong></p>
-      <img src="a5/a5-addl_q-2.jpeg" width=300">
-      <i>
-        To make this circuit, I could use components from my kit:
-        <ul>
-          <li><a href="https://media.digikey.com/pdf/Data%20Sheets/Adafruit%20PDFs/3777_Web.pdf">3-6V DC motor</a></li>
-          <li><a href="https://users.ece.utexas.edu/~valvano/Datasheets/PN2222-D.pdf">PN2222 NPN silicon transistor (which has higher maximum ratings than the other NPN transistor type in our kits)</a></li>
-          <li><a href="https://www.vishay.com/docs/88503/1n4001.pdf">1N4007 rectifier diode</a></li>
-          <li>Typical Arduino, wires, and resistor</li>
-        </ul>
-      </i>
-      <br><br>
-
-      <p><strong>
-        3: Here is the datasheet for the L293D chip: https://www.ti.com/product/L293D. Draw a schematic using at 
-        least your arduino, this chip, and two motors. Write (pseudo) code that shows how you would move the motors both 
-        forward, both back, then one forward one back, and one back then forward.
-      </strong></p>
-      <img src="a5/a5-addl_q-3.1.jpeg" width=300>
-      <br>
-      <i>
-        The datasheet tells me that if I write HIGH and LOW to the pins, each motor M1 and M2 will spin
-        in the directions listed below. (Ex: ~3 HIGH + ~5 LOW = M1 turns left.)
-        <img src="a5/a5-addl_q-3.2.jpeg" width=300>
-        <br>
-        To move them both forward (let's say right), I would digitalWrite HIGH to pins
-        5 and 11, while writing LOW to pins 3 and 9. To move them backward (left), I would digitalWrite
-        the opposite-- HIGH to pins 3 and 9, and LOW to pins 5 and 11. For one forward and one backward,
-        I'd write pins 3 and 11 LOW with pins 5 and 9 HIGH (M1 turns right and M2 turns left). Then, to flip
-        then, I'd write pins 3 and 11 HIGH with pins 5 and 9 LOW (M1 turns left and M2 turns right).
-      </i>
-      <br><br>
-
-      <p><strong>
-        4: Did you use AI tools in completing this assignment? If yes, please provide details on how/when, as well as a brief 
-        reflection. If you used an LLM, please 'share' your conversation and include it as part of your submission, or cite 
-        the prompt(s) you used and the output. If no, you can either leave this question blank, or provide other information if 
-        you'd like.
-      </strong></p>
-      <i>
-        I used AI for one thing: to clean up images. When I did my calculations
-        in my notebook, they kind of overlapped. I used Apple Intelligence in 
-        Photos ("Clean Up") to get rid of any extraneous pencil lines.
-      </i>
     </section>
     <br>
     <p><a href="#">Back to top</a></p>
