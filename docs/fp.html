@@ -9,11 +9,293 @@
     <link href="style.css" rel="stylesheet" type="text/css" />
   </head>
   <body>
-    <p><a href="index.html">Home</a></p>
-    <h1>Final Project: Chronic Tonic!</h1>
-    <img src="fp/fp-proposal.png" />
-    <br>
-    <p><a href="#">Back to top</a></p>
-    <p><a href="index.html">Home</a></p>
+    <div class="layout">
+      <nav class="sidenav">
+        <a href="index.html" class="brand">HCDE 439</a>
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="fp.html">Final Project</a></li>
+          <li><a href="a1.html">A1: Blink</a></li>
+          <li><a href="a2.html">A2: Fade</a></li>
+          <li><a href="a3.html">A3: Input Output</a></li>
+          <li><a href="a4.html">A4: Libraries</a></li>
+          <li><a href="a5.html">A5: Transistors</a></li>
+          <li><a href="a6.html">A6: Web</a></li>
+        </ul>
+      </nav>
+      <main class="content">
+        <h1>Final Project: Chronic Tonic!</h1>
+        <div class="header">
+          <img src="fp/fp-chronic_tonic.gif" />
+          <p>
+            "In your final projects, we would like to see you integrate your electronics skills into a PRODUCT.
+            <br><br>
+            E.g., “I would like to make a teddy bear whose eyes light up when you squeeze its paw and shakes when it is cold!”
+            <br><br>
+            In the final projects, we want to see you integrate different skills you learn throughout the class. Your project 
+            needs to take some input and connect that to some output through digital logic. Your project needs to be integrated 
+            into a prototype (so it cannot just be a breadboard on the table!). Your project must use at least two different 
+            types of sensor/input and two different types of actuator/output. "
+          </p>
+        </div>
+        <section>
+          <h2>Planning</h2>
+          <p>
+            My roommate and I like to brush our teeth together. It's a nice opportunity to chit-chat at the end of the day.
+            She will often leave the bathroom and say, "Shoot, did I take my medicine?" My final project is inspired by my friend
+            Maddie, and this device is designed to fit into her daily life. 
+          </p>
+          <h3>Proposal</h3>
+          <img src="fp/fp-proposal.png" width=500>
+          <p>
+            <i>
+              Initial sketches and ideation for
+              <strong>Chronic Tonic</strong>,
+              a bottle attachment that helps users know when they last took their medicine or drank their water. 
+              It senses when the bottle is tilted, illuminates a green LED, and displays the time elapsed since the last tilt.
+            </i>
+          </p>
+          <h3>Research</h3>
+          <p>
+            As discussed in class, when encountering a new component, we should:
+            <ul>
+              <li><strong>Make sure you know how it operates</strong> (via lectures, googling, YouTube videos)  </li>
+              <li><strong>Know what you need to control it</strong> (like driver boards, current limiters, transistors, power supply)  </li>
+              <li><strong>Create a circuit diagram/schematic</strong> (tutorials help, but understand the concepts so you can verify correctness)  </li>
+              <li><strong>Build it</strong> (and DON'T PLUG IN POWER YET- add the biggest components first)  </li>
+              <li><strong>Program it</strong> (start small and build bigger; understand the concepts, then use tutorials so you can verify correctness; check for libraries in Arduino docs)  </li>
+              <li><strong>Plug it in and debug</strong> (trace your circuit, measure with a multimeter, swap out components to find dead ones)  </li>
+              <li><strong>Play around!</strong></li>
+            </ul>
+            <br>
+            As such, I made a Google Doc with sections for each of my new and unfamiliar components. For each, I noted:
+            <ul>
+              <li><strong>Resources</strong>, such as datasheets and tutorials</li>
+              <li><strong>How it operates</strong> and configuration reference photos</li>
+              <li><strong>Relevant numbers from the datasheets</strong>, such as maximum electrical load and absolute max voltage</li>
+              <li><strong>How to control it</strong> both with hardware (pin configuration) and firmware</li>
+            </ul>
+            <br>
+            The components new to me were the tilt switch, LCD, and RTC. A brief summary of what I learned about each:
+            <ol>
+              <li><strong>Tilt switch</strong>: A metal ball inside a tube! A contact point at the base to do the "switch" :)
+              Super simple, no need for extra resistors-- can plug straight into a pin and ground! And you can even swip-swap
+              them around!</li>
+              <li><strong>LCD</strong>: So many pins. SO MANY PINS! Pins for normal things like data writing, power, ground--
+              but also read/write mode, contrast, backlight, and enabling instructions on low power. Uses the Liquid Crystal 
+              library! Needs a resistor on the power pin to prevent LED burnout and ensure readable, high-contrast text.</li>
+              <li><strong>RTC</strong>: Works on I2C protocol! Super cool. Uses a coin cell battery because it needs constant power! Also does not need extra resistors. Arduino reads analog data from the data line and clock line. Uses the
+              Wire library for I2C and RTClib.</li>
+            </ol>
+          </p>
+          <h3>Schematic and calculations</h3>
+          <p>
+            I drew a schematic to visualize the circuit system. This took a little bit of erasing and redrawing, which I'll describe in the Construction section. <i>Note: This was before the addition of the green LED. The green LED was added in the final stages of prototyping.</i>
+            <img src="fp/fp-schematic_hand.jpeg" width=500>
+            It was a little terrifying (messy), so I later made a digital version.
+            <img src="fp/fp-schematic_digital.png"  width=400>
+            To calculate the resistor I needed for my LCD module, I used the values from its datasheet. The datasheet told
+            me that the module's typical voltage is 3.8V, while its max is 4.2V. The difference between the Arduino supply (5V)
+            and the module's typical voltage is 1.2V. The LCD datasheet also told me that the LED current is 1.2mA. Using Ohm's
+            law, I calculated that the resuistor value should be 1KΩ.
+            <img src="fp/fp-calc_lcd.jpeg" width=400>
+            To calculate the resistor I needed for my green LED, I used our classic KCL, KVL, and Ohm's law.
+            I used voltage values from the LED's datasheet to calculate that the green LED needs a resistor
+            with at least 110Ω resistance, so I used a 220Ω resistor (the closest value above 110Ω).
+            <img src="fp/fp-calc_led.jpeg" width=400>
+          </p>
+        </section>
+        <section>
+          <h2>Construction</h2>
+          <h3>Bill of materials</h3>
+          <p>
+            I built my circuit using:
+            <ul>
+              <li><strong>Tilt ball switch</strong></li>
+              <li><strong>DS1307 RTC module</strong></li>
+              <li><strong>Green LED</strong></li>
+              <li><strong>LCD1602 module</strong></li>
+              <li>9V battery</li>
+              <li>220Ω and 1000Ω resistors</li>
+              <li>Other electronics: Arduino UNO, breadboard, wires, bent headers, etc.</li>
+              <li>Final assembly: PLA filament, scotch tape, pill bottle, etc.</li>
+            </ul>
+            <h3>Troubleshooting</h3>
+            While trying to get my circuit to work, I ran into a couple of different issues. Firstly, my RTC wasn't working properly.
+            I discovered that SCL needed to be connected to the A5 pin and SDA needed to be connected to the A4 pin. This was
+            necessary for some of the library commands to work.
+            Secondly, my LCD was not displaying properly. I was initially not connecting V0, A, and K to anything. I subsequently
+            learned that V0 is for contrast, and A and K are for the backlight. 
+            <h3>Experimentation</h3>
+            I tried a lot of different circuit configurations to optimize for spatial efficiency. 
+            <br><br>
+            My first iteration (below) was situated just for functionality. I didn't like how the Arduino and breadboard were
+            so far from each other and wiggling about.
+            <img src="fp/fp-circuit_v1.jpeg" width = 400>
+            With my second iteration, I tried to group wires together and place them strategically so that the Arduino could be
+            flush against the breadboard. However, I wanted the configuration to be more compact.
+            <img src="fp/fp-circuit_v2.jpeg" width = 400>
+            There was an iteration before the one depicted below where I spent a lot of time figuring out how to get my Arduino 
+            and breadboard back-to-back. I unfortunately didn't photograph this hilarious creation (and did not end up going with 
+            it anyways). After discussing configurations with the teaching team, I also figured out what I wanted my enclosure to
+            look like. This informed my next strategy and choice to use ribbon cables. The circuit would be inside a box, the LCD
+            would be affixed to a window with a lid, and the tilt switch would live outside the enclosure, stuck to the bottle.
+            <img src="fp/fp-enclosure_doodle.jpeg" width="300">
+            My next strategy was to get the circuit nice and flat. To do so, I used flat, fixed-length jumper wires 
+            from the MakeLab. This was very fun and satisfying. It was like building my circuit with legos! I even cut the legs 
+            of my resistor to make it flat, as well. The main thing I didn't like about this configuration was that the wires
+            crossed over each other a bunch.
+            <img src="fp/fp-circuit_v3.jpeg" width = 400>
+            In my final configuration, I resolved that issue (for the most part)! I had a flat, neat circuit :)
+            <img src="fp/fp-circuit_final.jpeg" width = 400>
+          </p>
+        </section>
+        <br>
+        <section>
+          <h2>Code</h2>
+          <p>
+            I then wrote Arduino code to model my desired behavior. The trickiest part was getting "Meds taken!" to show
+            for a few seconds (instead of only when the bottle is instantaneously inverted). I had to make a separate little
+            non-function helper function! See below.
+          </p>
+          <pre>
+            <code>
+// libraries
+#include <LiquidCrystal.h>
+#include <Wire.h>
+#include <RTClib.h>
+
+// initialize clock
+RTC_DS1307 rtc;
+uint32_t startUnixTime;
+
+// set pin numbers
+const int switchPin = 12; // tilt
+const int ledPin = 5; // green LED
+
+// lcd
+const int rs = 6;
+const int enable = 7;
+const int d4 = 8;
+const int d5 = 9;
+const int d6 = 10;
+const int d7 = 11;
+
+// tilt switch default 0
+int switchVal = 0;
+
+// "meds taken" banner vals
+unsigned long banner = 0;
+bool showBanner = false;
+
+// set up lcd
+LiquidCrystal lcd(rs, enable, d4, d5, d6, d7);
+
+void setup() {
+  // set pin modes
+  pinMode(switchPin, INPUT_PULLUP);
+  pinMode(ledPin, OUTPUT);
+
+  // rtc pins
+
+  // set up the LCD's number of columns and rows:
+  lcd.begin(16, 2);
+  // Print a message to the LCD.
+  lcd.print("Calibrating...");
+
+  // set up clock?
+  Serial.begin(115200);
+  Serial.println("Initialize RTC module");
+  
+  Wire.begin();
+  if (!rtc.begin()) {
+    Serial.println("Couldn't find RTC");
+    while (1);
+  }
+  startUnixTime = rtc.now().unixtime();
+  // set the cursor to column 0, line 0
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Meds last taken:");
+  lcd.setCursor(0, 1);
+}
+
+void loop() {
+  lcd.setCursor(0, 0);
+  lcd.print("Meds last taken:");
+
+  switchVal = digitalRead(switchPin);
+
+  // display clock via lcd
+  // elapsed time = current timestamp minus start time
+  uint32_t elapsed = rtc.now().unixtime() - startUnixTime;
+
+  // Convert total elapsed seconds into hours, minutes, seconds
+  uint8_t hours = (elapsed % 86400) / 3600;
+  uint8_t minutes = (elapsed % 3600) / 60;
+  uint8_t seconds = elapsed % 60;
+
+  // tilted
+  if (switchVal == LOW) {
+    digitalWrite(ledPin, HIGH); // turn green LED on
+    startUnixTime = rtc.now().unixtime(); // reset clock
+    showBanner = true; // turn on "meds taken"
+    banner = millis(); // start clock on "meds taken"
+  } else {
+    // Print formatted elapsed time to lcd
+    lcd.setCursor(0, 1);
+    digitalWrite(ledPin, LOW); // turn green LED off
+    if (hours &lt; 10) lcd.print('0');
+    lcd.print(hours); lcd.print(':');
+    if (minutes &lt; 10) lcd.print('0');
+    lcd.print(minutes); lcd.print(':');
+    if (seconds &lt; 10) lcd.print('0');
+    lcd.print(seconds);
+  }
+
+  // show banner 3s
+  if (showBanner) {
+    lcd.setCursor(0, 1); // second row
+    lcd.print("Meds taken!"); // write "meds taken"
+    if (millis() - banner &gt;= 1000) { // keep it on for 1s
+      showBanner = false; // turn off
+      lcd.clear();
+    }
+  }
+
+  delay(200);
+}
+            </code>
+          </pre>
+        </section>
+        <section>
+          <h2>Testing</h2>
+          <p>
+            I uploaded my code, and the circuit behaved as expected :)
+          </p>
+          <img src="fp/fp-mvp.gif" width="400">
+        </section>
+        <section>
+          <h2>Enclosure</h2>
+          <p>
+            I CADded an enclosure in Autodesk Fusion. My instinct was to create a flat box with a lid. I completed this design
+            and added a snap-lid with reduced points of contact to account for PLA/printer tolerance weirdness.
+            <img src="fp/fp-enclosure_v1.png" width="300">
+            Then, I thought to myself, "I wouldn't want to lean over a box to read what it says." Thus, I raised and angled the
+            lid so the LCD could be read more conveniently.
+            <img src="fp/fp-enclosure_final.png" width="300">
+          </p>
+        </section>
+        <section>
+          <h2>Final assembly</h2>
+          <p>
+            I printed my design and added my circuit inside, which (luckily) fit very snugly.
+            <img src="fp/fp-enclosed.jpeg" width="400">
+            I stuck a bunch of stuff together with tape (prototyping, am I right?) et voilà!
+            <img src="fp/fp-chronic_tonic.gif" alt="">
+            Pictured at our sink where we brush our teeth :)
+          </p>
+        </section>
+      </main>
   </body>
 </html>

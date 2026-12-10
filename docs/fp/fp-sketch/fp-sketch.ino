@@ -94,7 +94,7 @@ void loop() {
 
   // show banner 3s
   if (showBanner) {
-    lcd.setCursor(0, 1);
+    lcd.setCursor(0, 1); // second row
     lcd.print("Meds taken!"); // write "meds taken"
     if (millis() - banner >= 1000) { // keep it on for 1s
       showBanner = false; // turn off
