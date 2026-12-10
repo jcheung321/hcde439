@@ -303,7 +303,7 @@ void loop() {
           <p>
             <ul>
               <li>
-                Retrospectively, I totally should have considered the exit wiring and on/off of this device a bit better.
+                Retrospectively, I totally should have designed the exit wiring and on/off of this device a bit better.
                 Currently, you have to reach into the enclosure and configure everything carefully-- the exit hole for the
                 tilt switch wiring interferes with the breadboard, and the battery plugin is inconvenient. It would also be
                 cool if the LED was outward-facing (and not just for debugging).
@@ -313,15 +313,18 @@ void loop() {
                 To further develop this prototype, I would add a user-facing potentiometer dial for contrast adjustment.
               </li>
               <li>
-                This enclosure is far too gigantic for such a flat circuit configuration.
+                This enclosure is far too gigantic for such a flat circuit configuration. Miniaturizing the enclosure and making
+                it more robust would be helpful.
               </li>
               <li>
                 I would want to make a hinged lid and internal support for the LCD screen in the future. The weird slidey tape 
                 situation is suboptimal, but hey! Prototyping!
               </li>
               <li>
-                This device would be better outlet-powered (or chargeable, ideally). The small battery likely won't sustain
-                the constant running for very long.
+                This device would be better outlet-powered (or chargeable, ideally-- to be portable). The small battery likely 
+                won't sustain the constant running for very long. I could also ditch the RTC clock and simply use the millis()
+                function of the Arduino to further simplify and scale down the device. That also makes for one less potential
+                point of failure.
               </li>
               <li>
                 This was incredibly fun, and I'm happy that I was able to address a pain point of someone I love.
